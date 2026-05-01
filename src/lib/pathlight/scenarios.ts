@@ -10,47 +10,55 @@ import type {
 export const ACCESSIBILITY_PROFILES = {
   blind: {
     id: "blind-landmark",
-    name: "Blind mode",
-    subtitle: "Landmark-first audio guidance",
+    name: "Blind traveler",
+    subtitle: "Landmark-first audio cues for independent mobility",
     assistiveMode: "blind",
     prefersLandmarks: true,
     prefersLowComplexity: true,
     avoidsStairs: true,
     crowdTolerance: 0.34,
     previewLabel: "Audio first",
+    outputMode: "audio-priority",
+    presentationSummary: "Short landmark-driven prompts reduce ambiguity in unfamiliar spaces.",
   },
   lowVision: {
     id: "low-vision-contrast",
-    name: "Low-vision mode",
-    subtitle: "Contrast, simplification, and route glow",
+    name: "Low-vision traveler",
+    subtitle: "High contrast guidance with visual simplification",
     assistiveMode: "low-vision",
     prefersLandmarks: true,
     prefersLowComplexity: true,
     avoidsStairs: true,
     crowdTolerance: 0.42,
     previewLabel: "Contrast first",
+    outputMode: "contrast-priority",
+    presentationSummary: "Adaptive contrast and clutter suppression preserve route visibility.",
   },
   firstTrip: {
     id: "first-trip",
-    name: "First-time traveler",
-    subtitle: "Calm pacing with fewer ambiguous turns",
+    name: "First-time blind traveler",
+    subtitle: "Confidence-first pacing with fewer ambiguous turns",
     assistiveMode: "blind",
     prefersLandmarks: true,
     prefersLowComplexity: true,
     avoidsStairs: true,
     crowdTolerance: 0.28,
     previewLabel: "Confidence first",
+    outputMode: "confidence-priority",
+    presentationSummary: "Route choices trade small distance increases for higher confidence.",
   },
   crowdAware: {
     id: "crowd-aware",
-    name: "Crowd-aware mode",
-    subtitle: "Avoids queue pressure and noisy chokepoints",
+    name: "Crowded-environment sensitivity",
+    subtitle: "Avoids queue pressure and dense chokepoints",
     assistiveMode: "low-vision",
     prefersLandmarks: true,
     prefersLowComplexity: true,
     avoidsStairs: true,
     crowdTolerance: 0.22,
     previewLabel: "Stress reduction",
+    outputMode: "confidence-priority",
+    presentationSummary: "Stress-aware routing reduces crowd exposure and correction load.",
   },
 } satisfies Record<string, AccessibilityProfile>;
 
@@ -204,6 +212,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.3,
+    visibilityPenalty: 0.14,
+    glarePenalty: 0.08,
+    clutterPenalty: 0.12,
+    signageAmbiguity: 0.16,
+    landmarkScarcity: 0.1,
+    barrierTags: ["open-space"],
   },
   {
     id: "checkin-checkpoint",
@@ -219,6 +233,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.26,
+    visibilityPenalty: 0.18,
+    glarePenalty: 0.1,
+    clutterPenalty: 0.16,
+    signageAmbiguity: 0.18,
+    landmarkScarcity: 0.12,
+    barrierTags: ["ambiguous-signage", "crowd-pressure"],
   },
   {
     id: "checkpoint-lanes",
@@ -234,6 +254,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.18,
+    visibilityPenalty: 0.2,
+    glarePenalty: 0.18,
+    clutterPenalty: 0.28,
+    signageAmbiguity: 0.14,
+    landmarkScarcity: 0.16,
+    barrierTags: ["crowd-pressure", "clutter"],
   },
   {
     id: "checkpoint-north",
@@ -249,6 +275,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.72,
+    visibilityPenalty: 0.68,
+    glarePenalty: 0.32,
+    clutterPenalty: 0.34,
+    signageAmbiguity: 0.62,
+    landmarkScarcity: 0.58,
+    barrierTags: ["low-contrast", "open-space", "landmark-scarcity", "ambiguous-signage"],
   },
   {
     id: "checkpoint-elevator",
@@ -264,6 +296,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: true,
     openAreaPenalty: 0.14,
+    visibilityPenalty: 0.1,
+    glarePenalty: 0.06,
+    clutterPenalty: 0.08,
+    signageAmbiguity: 0.08,
+    landmarkScarcity: 0.06,
+    barrierTags: [],
   },
   {
     id: "elevator-south",
@@ -279,6 +317,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: true,
     openAreaPenalty: 0.16,
+    visibilityPenalty: 0.12,
+    glarePenalty: 0.08,
+    clutterPenalty: 0.08,
+    signageAmbiguity: 0.1,
+    landmarkScarcity: 0.08,
+    barrierTags: [],
   },
   {
     id: "north-gate-b12",
@@ -294,6 +338,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.28,
+    visibilityPenalty: 0.18,
+    glarePenalty: 0.1,
+    clutterPenalty: 0.14,
+    signageAmbiguity: 0.22,
+    landmarkScarcity: 0.18,
+    barrierTags: ["ambiguous-signage"],
   },
   {
     id: "south-gate-c4",
@@ -309,6 +359,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.12,
+    visibilityPenalty: 0.08,
+    glarePenalty: 0.06,
+    clutterPenalty: 0.08,
+    signageAmbiguity: 0.08,
+    landmarkScarcity: 0.04,
+    barrierTags: [],
   },
   {
     id: "south-connector",
@@ -324,6 +380,12 @@ const baseEdges: EnvironmentEdge[] = [
     stairs: false,
     elevator: false,
     openAreaPenalty: 0.18,
+    visibilityPenalty: 0.16,
+    glarePenalty: 0.08,
+    clutterPenalty: 0.12,
+    signageAmbiguity: 0.14,
+    landmarkScarcity: 0.12,
+    barrierTags: ["open-space"],
   },
 ];
 
@@ -351,6 +413,11 @@ function makeScenario(input: {
   id: string;
   name: string;
   description: string;
+  barrierTags: JourneyScenario["barrierTags"];
+  problemStatement: string;
+  pathlightAdvantage: string;
+  expectedOutcome: string;
+  presentationPriority: JourneyScenario["presentationPriority"];
   destinationNodeId?: string;
   destinationLabel?: string;
   hazards?: HazardEvent[];
@@ -365,6 +432,11 @@ function makeScenario(input: {
     id: input.id,
     name: input.name,
     description: input.description,
+    barrierTags: input.barrierTags,
+    problemStatement: input.problemStatement,
+    pathlightAdvantage: input.pathlightAdvantage,
+    expectedOutcome: input.expectedOutcome,
+    presentationPriority: input.presentationPriority,
     originNodeId: "curb-entry",
     destinationNodeId,
     environmentLabel: "Terminal A checkpoint and concourse",
@@ -381,9 +453,17 @@ function makeScenario(input: {
 export const scenarioPresets: JourneyScenario[] = [
   makeScenario({
     id: "steady-approach",
-    name: "Normal route",
+    name: "Standard unfamiliar arrival",
     description:
-      "A clean trip from terminal entry to Gate B12. Pathlight favors landmarks and calmer turns instead of pure shortest distance.",
+      "A first-time arrival in an unfamiliar terminal. Pathlight favors landmarks and calmer turns instead of pure shortest distance.",
+    barrierTags: ["open-space", "ambiguous-signage", "landmark-scarcity"],
+    problemStatement:
+      "Large public spaces often look simple on a map but feel disorienting when landmarks are sparse.",
+    pathlightAdvantage:
+      "Pathlight accepts a small distance tradeoff to keep the traveler anchored to clearer landmarks.",
+    expectedOutcome:
+      "Judges should see higher confidence, fewer corrections, and a more trustworthy route than the generic shortest path.",
+    presentationPriority: 2,
     baselineSummary:
       "Baseline chooses the shorter north corridor even though it is visually ambiguous and easier to drift through.",
     pathlightSummary:
@@ -391,9 +471,17 @@ export const scenarioPresets: JourneyScenario[] = [
   }),
   makeScenario({
     id: "crosswind-chase",
-    name: "Blocked corridor",
+    name: "Unexpected corridor closure",
     description:
       "The usual north corridor closes mid-journey. Pathlight reroutes early toward the elevator lobby and south corridor before the traveler reaches the barrier.",
+    barrierTags: ["temporary-blockage", "crowd-pressure", "open-space"],
+    problemStatement:
+      "A blind traveler should not have to discover a closure by walking directly into the confusion point.",
+    pathlightAdvantage:
+      "Pathlight detects the barrier as a routing event and shifts to a calmer accessible corridor before the failure point.",
+    expectedOutcome:
+      "This is the flagship demo: baseline reacts late, while Pathlight reroutes early and preserves confidence.",
+    presentationPriority: 1,
     baselineSummary:
       "Baseline continues toward the closed north corridor, reacts late, and accumulates off-route drift near the barrier.",
     pathlightSummary:
@@ -413,9 +501,17 @@ export const scenarioPresets: JourneyScenario[] = [
   }),
   makeScenario({
     id: "sensor-degraded",
-    name: "Elevator reroute",
+    name: "Low-vision lighting degradation",
     description:
-      "Evening lighting and stronger low-vision penalties make the route planner value simpler geometry and elevator access over the shortest open-floor path.",
+      "Evening lighting, glare, and lower contrast make the route planner value simpler geometry and elevator access over the shortest open-floor path.",
+    barrierTags: ["low-contrast", "glare", "clutter", "ambiguous-signage"],
+    problemStatement:
+      "Low-vision travelers lose confidence quickly when glare and weak contrast erase route boundaries.",
+    pathlightAdvantage:
+      "Pathlight boosts safer corridors, stronger landmarks, and simpler geometry when the visual field degrades.",
+    expectedOutcome:
+      "Judges should see that low-vision mode does more than recolor the UI; it changes route choice and guidance behavior.",
+    presentationPriority: 3,
     destinationNodeId: "gate-c4",
     destinationLabel: "Gate C4",
     baselineSummary:
@@ -427,18 +523,38 @@ export const scenarioPresets: JourneyScenario[] = [
         lowVisionFriendly: false,
         obstacleExposure: 0.74,
         openAreaPenalty: 0.78,
+        visibilityPenalty: 0.82,
+        glarePenalty: 0.74,
+        clutterPenalty: 0.48,
+        signageAmbiguity: 0.64,
+        landmarkScarcity: 0.62,
+        barrierTags: ["low-contrast", "glare", "open-space", "landmark-scarcity"],
       },
       "checkpoint-lanes": {
         obstacleExposure: 0.48,
         crowdPenalty: 0.62,
+        visibilityPenalty: 0.34,
+        glarePenalty: 0.28,
+        clutterPenalty: 0.46,
+        signageAmbiguity: 0.26,
+        landmarkScarcity: 0.18,
+        barrierTags: ["clutter", "crowd-pressure"],
       },
     },
   }),
   makeScenario({
     id: "night-water-passive",
-    name: "Checkpoint congestion",
+    name: "Congested checkpoint overload",
     description:
       "Queue pressure and a crowded checkpoint exit make the improved route favor a slightly longer but calmer corridor after security.",
+    barrierTags: ["crowd-pressure", "clutter", "ambiguous-signage"],
+    problemStatement:
+      "Dense crowds and shifting queues can overwhelm route cues and force repeated corrections.",
+    pathlightAdvantage:
+      "Pathlight slows the pace, protects the next landmark cue, and routes around the most stressful corridor.",
+    expectedOutcome:
+      "Judges should see lower stress load and fewer corrections even if total distance rises slightly.",
+    presentationPriority: 4,
     baselineSummary:
       "Baseline pushes through the crowded checkpoint lane and then takes the shorter but visually ambiguous north corridor.",
     pathlightSummary:
@@ -459,10 +575,22 @@ export const scenarioPresets: JourneyScenario[] = [
       "checkpoint-lanes": {
         crowdPenalty: 0.76,
         obstacleExposure: 0.58,
+        visibilityPenalty: 0.28,
+        glarePenalty: 0.16,
+        clutterPenalty: 0.68,
+        signageAmbiguity: 0.24,
+        landmarkScarcity: 0.18,
+        barrierTags: ["crowd-pressure", "clutter"],
       },
       "checkpoint-north": {
         crowdPenalty: 0.76,
         obstacleExposure: 0.7,
+        visibilityPenalty: 0.72,
+        glarePenalty: 0.24,
+        clutterPenalty: 0.4,
+        signageAmbiguity: 0.66,
+        landmarkScarcity: 0.58,
+        barrierTags: ["crowd-pressure", "open-space", "ambiguous-signage"],
       },
     },
   }),

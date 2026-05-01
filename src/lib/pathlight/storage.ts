@@ -1,4 +1,10 @@
-import type { JourneyPhase, JourneyScenario, LiveSimState, ReplaySample } from "./types";
+import type {
+  ComparisonReport,
+  JourneyPhase,
+  JourneyScenario,
+  LiveSimState,
+  ReplaySample,
+} from "./types";
 
 export const USER_PREFS_KEY = "pathlight:user-prefs:v1";
 export const RUN_SUMMARIES_KEY = "pathlight:run-summaries:v1";
@@ -10,6 +16,7 @@ export type SavedRunSummary = {
   id: string;
   scenarioId: string;
   scenarioName: string;
+  travelerProfile: string;
   status: JourneyPhase;
   durationSec: number;
   replayLength: number;
@@ -21,6 +28,7 @@ export type SavedRunSummary = {
     confidence: number;
     abortReason: string | null;
   };
+  report: Pick<ComparisonReport["accessibility"], "headline" | "verdict" | "talkingPoints"> | null;
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -101,6 +109,8 @@ export async function saveLocalRunSnapshot(input: {
   scenario: Pick<JourneyScenario, "id" | "name">;
   state: Pick<LiveSimState, "phase" | "simTime" | "metrics">;
   replaySamples: ReplaySample[];
+  travelerProfile: string;
+  report?: ComparisonReport | null;
 }) {
   const runId = crypto.randomUUID();
   await saveReplay(runId, input.replaySamples);
@@ -108,6 +118,7 @@ export async function saveLocalRunSnapshot(input: {
     id: runId,
     scenarioId: input.scenario.id,
     scenarioName: input.scenario.name,
+    travelerProfile: input.travelerProfile,
     status: input.state.phase,
     durationSec: Number(input.state.simTime.toFixed(2)),
     replayLength: input.replaySamples.length,
@@ -119,6 +130,13 @@ export async function saveLocalRunSnapshot(input: {
       confidence: Number(input.state.metrics.confidence.toFixed(3)),
       abortReason: null,
     },
+    report: input.report
+      ? {
+          headline: input.report.accessibility.headline,
+          verdict: input.report.accessibility.verdict,
+          talkingPoints: input.report.accessibility.talkingPoints,
+        }
+      : null,
   };
   return saveRunSummary(summary);
 }

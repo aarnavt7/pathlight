@@ -1,15 +1,15 @@
 const points = [
   {
-    title: "Open floors erase context",
-    body: "Large checkpoint halls and concourses often provide few tactile or audible references, making short paths harder to trust.",
+    title: "Unfamiliar spaces remove context",
+    body: "Large checkpoints, campuses, and concourses can erase spatial confidence when landmarks are sparse or hard to interpret.",
   },
   {
-    title: "Generic routing misses stress",
-    body: "Shortest-path guidance does not understand crowd pressure, low-contrast turns, temporary barriers, or landmark continuity.",
+    title: "Generic routing ignores accessibility",
+    body: "Shortest-path guidance does not account for crowd pressure, low contrast, glare, temporary barriers, or landmark continuity.",
   },
   {
-    title: "Travelers need replayable proof",
-    body: "Pathlight compares route outcomes so teams can inspect drift, corrections, off-route events, and assistive confidence.",
+    title: "Teams need measurable proof",
+    body: "Pathlight compares route outcomes so schools and public-space teams can inspect drift, corrections, stress load, and confidence gains.",
   },
 ];
 
@@ -19,11 +19,14 @@ export function ProblemSection() {
       <div className="mx-auto max-w-7xl">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--brand-orange)]">
-            Why generic navigation fails
+            Why this matters
           </p>
           <h2 className="mt-3 text-3xl font-semibold text-white sm:text-4xl">
-            Airport guidance must optimize for confidence, not only distance.
+            Accessible navigation should optimize for independent mobility, not only efficiency.
           </h2>
+          <p className="mt-4 text-sm leading-6 text-[var(--landing-muted)]">
+            Pathlight is designed for blind and low-vision travelers who need routes they can trust in high-stress public environments.
+          </p>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {points.map((point) => (

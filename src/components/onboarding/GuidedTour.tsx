@@ -6,16 +6,16 @@ import { useOnboardingStore } from "@/lib/store/onboardingStore";
 const steps: Step[] = [
   {
     target: '[data-tour="sim-header"]',
-    content: "The header tracks phase, live/replay state, simulator time, and frame.",
+    content: "The header frames the current profile, scenario, and live accessibility state.",
     skipBeacon: true,
   },
   {
     target: '[data-tour="guidance-panel"]',
-    content: "Trip Guidance shows the current prompt, landmark, distance cue, and clock direction.",
+    content: "Trip Guidance shows the current cue, the landmark anchor, and why the route was chosen.",
   },
   {
     target: '[data-tour="sensor-feed"]',
-    content: "Assistive output previews audio, landmark, hazard, and low-vision route-glow language.",
+    content: "Assistive output previews how blind and low-vision travelers receive different support.",
   },
   {
     target: '[data-tour="controller-pipeline"]',
@@ -23,7 +23,7 @@ const steps: Step[] = [
   },
   {
     target: '[data-tour="telemetry-panel"]',
-    content: "Access Metrics quantify drift, confidence, hazard load, clarity, and off-route events.",
+    content: "Access Metrics quantify reduced drift, higher confidence, lower hazard load, and lower stress.",
   },
   {
     target: '[data-tour="scenario-panel"]',
@@ -35,7 +35,7 @@ const steps: Step[] = [
   },
   {
     target: '[data-tour="replay-panel"]',
-    content: "Replay tools compare baseline and Pathlight, scrub the timeline, and save local runs.",
+    content: "Replay tools provide the before-and-after proof that Pathlight removes barriers better than generic routing.",
   },
 ];
 

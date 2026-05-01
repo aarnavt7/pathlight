@@ -39,7 +39,7 @@ export function WelcomeModal() {
       <section className="w-full max-w-xl rounded-[var(--hud-radius-panel)] border border-[var(--hud-line)] bg-[var(--hud-panel)] shadow-2xl">
         <header className="border-b border-[var(--hud-line)] p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-orange)]">
-            First-run setup
+            Presentation setup
           </p>
           <h2 className="mt-2 text-2xl font-semibold text-white">Welcome to Pathlight</h2>
           <div className="mt-4 grid grid-cols-5 gap-2">
@@ -96,8 +96,8 @@ export function WelcomeModal() {
             <div className="rounded-md border border-white/10 bg-black/35 p-4 text-sm leading-6 text-zinc-300">
               <p className="font-semibold text-white">Guided first journey</p>
               <p className="mt-2">
-                The tour will point out the header, guidance, assistive preview, route pipeline,
-                telemetry, setup controls, and replay tools. A guided run follows.
+                The tour will point out the accessibility guidance, barrier-removal proof, assistive
+                preview, and replay evidence used in the competition demo. A guided flagship run follows.
               </p>
             </div>
           ) : null}

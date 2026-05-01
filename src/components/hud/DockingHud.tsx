@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { PHASE_LABELS } from "@/lib/pathlight/types";
 import { getDisplayedReplayBundle } from "@/lib/pathlight/replay";
+import { getProfileById, getScenarioById } from "@/lib/pathlight/scenarios";
 import { useSimStore } from "@/lib/store/simStore";
 import { useUiStore } from "@/lib/store/uiStore";
+import { JudgeSummaryPanel } from "./JudgeSummaryPanel";
 import { MetricsPanel } from "./MetricsPanel";
 import { ReplayPanel } from "./ReplayPanel";
 import { ScenarioPanel } from "./ScenarioPanel";
@@ -52,10 +54,15 @@ export function DockingHud({
   const comparisonView = useUiStore((state) => state.comparisonView);
   const previewSource = useUiStore((state) => state.previewSource);
   const previewMode = useUiStore((state) => state.previewMode);
+  const presentationMode = useUiStore((state) => state.presentationMode);
   const setPreviewSource = useUiStore((state) => state.setPreviewSource);
   const setPreviewMode = useUiStore((state) => state.setPreviewMode);
   const phaseLabel = PHASE_LABELS[displayed.phase];
   const statusTone = displayed.phase === "ARRIVE" ? "ok" : displayed.phase === "BLOCKED" ? "warn" : "neutral";
+  const scenario = getScenarioById(useUiStore((state) => state.selectedScenarioId));
+  const profile = getProfileById(useUiStore((state) => state.selectedProfileId));
+  const comparisonReport = useSimStore((state) => state.comparison?.report ?? null);
+  const judgeMode = presentationMode === "judge";
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col">
@@ -74,10 +81,12 @@ export function DockingHud({
             </StatusBadge>
           </div>
           <p className="mt-1 text-xs text-[var(--hud-muted)]">
-            Accessibility navigation digital twin
+            Accessible confidence routing for unfamiliar public spaces
           </p>
         </div>
         <div className="flex items-center gap-4 text-xs text-[var(--hud-muted)]">
+          <span>{profile.name}</span>
+          <span>{scenario.name}</span>
           <span className="font-mono">{displayed.simTime.toFixed(2)}s</span>
           <span className="font-mono">frame {displayed.frame}</span>
           <Link href="/" className="rounded-md border border-white/10 px-3 py-2 text-white">
@@ -86,23 +95,30 @@ export function DockingHud({
         </div>
       </header>
 
-      <div className="pointer-events-auto grid flex-1 gap-4 overflow-auto p-4 hud-scrollbar lg:grid-cols-[minmax(280px,360px)_1fr_minmax(300px,380px)] lg:overflow-hidden">
+      <div className={`pointer-events-auto grid flex-1 gap-4 overflow-auto p-4 hud-scrollbar ${judgeMode ? "lg:grid-cols-[minmax(320px,420px)_1fr]" : "lg:grid-cols-[minmax(280px,360px)_1fr_minmax(300px,380px)]"} lg:overflow-hidden`}>
         <aside className="grid content-start gap-4">
           <HudPanel
             title="Trip Guidance"
             subtitle={`${phaseLabel} - confidence-first mobility`}
             storageKey="pathlight:panel:guidance"
             dataTour="guidance-panel"
+            className={judgeMode ? "border-[var(--brand-orange)]/30" : ""}
           >
             <div className="rounded-md border border-white/10 bg-black/35 p-3">
-              <p className="text-sm font-semibold text-white">
+              <p className={`${judgeMode ? "text-lg" : "text-sm"} font-semibold text-white`}>
                 {displayed.journey.guidancePrompt.title}
               </p>
-              <p className="mt-2 text-sm leading-6 text-zinc-200">
+              <p className={`${judgeMode ? "text-base" : "text-sm"} mt-2 leading-6 text-zinc-200`}>
                 {displayed.journey.guidancePrompt.primary}
+              </p>
+              <p className="mt-2 rounded-md border border-[var(--brand-orange)]/25 bg-[var(--brand-orange)]/8 px-3 py-2 text-sm font-medium text-[var(--brand-orange)]">
+                {displayed.journey.guidancePrompt.shortCue}
               </p>
               <p className="mt-2 text-xs leading-5 text-[var(--hud-muted)]">
                 {displayed.journey.guidancePrompt.landmark}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-zinc-400">
+                {displayed.journey.guidancePrompt.reason}
               </p>
             </div>
             <div className="mt-3">
@@ -128,44 +144,46 @@ export function DockingHud({
             }
           />
 
-          <HudPanel
-            title="Output Controls"
-            subtitle="Preview source and assistive rendering mode"
-            storageKey="pathlight:panel:preview"
-          >
-            <div className="grid grid-cols-2 gap-2">
-              {(["auto", "audio", "landmarks", "hazards", "route-glow"] as const).map((source) => (
-                <button
-                  key={source}
-                  type="button"
-                  onClick={() => setPreviewSource(source)}
-                  className={`rounded-md border px-2 py-2 text-xs font-semibold uppercase tracking-[0.1em] ${
-                    previewSource === source
-                      ? "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-black"
-                      : "border-white/10 bg-white/[0.04] text-zinc-300"
-                  }`}
-                >
-                  {source}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {(["auto", "blind", "low-vision"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setPreviewMode(mode)}
-                  className={`rounded-md border px-2 py-2 text-xs font-semibold uppercase tracking-[0.1em] ${
-                    previewMode === mode
-                      ? "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-black"
-                      : "border-white/10 bg-white/[0.04] text-zinc-300"
-                  }`}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
-          </HudPanel>
+          {!judgeMode ? (
+            <HudPanel
+              title="Output Controls"
+              subtitle="Preview source and assistive rendering mode"
+              storageKey="pathlight:panel:preview"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                {(["auto", "audio", "landmarks", "hazards", "route-glow"] as const).map((source) => (
+                  <button
+                    key={source}
+                    type="button"
+                    onClick={() => setPreviewSource(source)}
+                    className={`rounded-md border px-2 py-2 text-xs font-semibold uppercase tracking-[0.1em] ${
+                      previewSource === source
+                        ? "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-black"
+                        : "border-white/10 bg-white/[0.04] text-zinc-300"
+                    }`}
+                  >
+                    {source}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {(["auto", "blind", "low-vision"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setPreviewMode(mode)}
+                    className={`rounded-md border px-2 py-2 text-xs font-semibold uppercase tracking-[0.1em] ${
+                      previewMode === mode
+                        ? "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-black"
+                        : "border-white/10 bg-white/[0.04] text-zinc-300"
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </HudPanel>
+          ) : null}
         </aside>
 
         <section className="hidden items-end justify-center lg:flex">
@@ -189,6 +207,12 @@ export function DockingHud({
         </section>
 
         <aside className="grid content-start gap-4">
+          <JudgeSummaryPanel
+            scenario={scenario}
+            displayed={displayed}
+            report={comparisonReport}
+            profileName={profile.name}
+          />
           <ScenarioPanel onStart={onStart} onPause={onPause} onReset={onReset} />
           <ReplayPanel />
           <MetricsPanel displayed={displayed} />

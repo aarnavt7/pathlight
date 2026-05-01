@@ -19,7 +19,7 @@ export function resolvePreviewCopy(
   if (source === "audio") {
     return {
       title: "Audio prompt",
-      primary: prompt.primary,
+      primary: prompt.shortCue,
       secondary: `${prompt.landmark} ${prompt.safetyNote}`,
     };
   }
@@ -27,20 +27,20 @@ export function resolvePreviewCopy(
     return {
       title: "Landmark cue",
       primary: prompt.landmark,
-      secondary: `${prompt.primary} ${prompt.safetyNote}`,
+      secondary: `${prompt.primary} ${prompt.reason}`,
     };
   }
   if (source === "hazards") {
     return {
       title: "Hazard focus",
       primary: prompt.safetyNote,
-      secondary: `${prompt.primary} ${prompt.landmark}`,
+      secondary: `${prompt.primary} ${prompt.reason}`,
     };
   }
   return {
     title: mode === "low-vision" ? "Low-vision route glow" : "Confidence-first output",
     primary: prompt.primary,
-    secondary: `${prompt.clockHint} - ${prompt.distanceLabel}`,
+    secondary: `${prompt.clockHint} - ${prompt.distanceLabel}. ${prompt.reason}`,
   };
 }
 
@@ -72,6 +72,7 @@ export function SensorFeedViewport({
       <div className="mt-3">
         <MetricRow label="Output mode" value={prompt?.previewLabel ?? "Idle"} />
         <MetricRow label="Next cue" value={prompt?.clockHint ?? "Standby"} />
+        <MetricRow label="Reasoning" value={prompt ? "Accessibility-aware" : "Standby"} />
       </div>
     </HudPanel>
   );

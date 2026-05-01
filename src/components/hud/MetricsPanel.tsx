@@ -17,7 +17,7 @@ export function MetricsPanel({ displayed }: { displayed: LiveSimState }) {
   return (
     <HudPanel
       title="Access Metrics"
-      subtitle="Confidence, clarity, drift, and route load"
+      subtitle="Proof that Pathlight reduces drift, stress, and route confusion"
       storageKey="pathlight:panel:metrics"
       dataTour="telemetry-panel"
     >
@@ -29,6 +29,7 @@ export function MetricsPanel({ displayed }: { displayed: LiveSimState }) {
       <MetricRow label="Route clarity" value={percent(metrics.routeClarity)} />
       <MetricRow label="Access score" value={percent(metrics.accessScore)} />
       <MetricRow label="Hazard load" value={metrics.hazardExposure.toFixed(2)} />
+      <MetricRow label="Stress load" value={percent(metrics.stressLoad)} />
       <MetricRow label="Landmarks" value={metrics.landmarkCoverage.toFixed(1)} />
       <MetricRow label="Corrections" value={metrics.correctionCount} />
       <MetricRow label="Reroutes" value={metrics.rerouteCount} />

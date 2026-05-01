@@ -8,6 +8,9 @@ export function LandingNav() {
           Pathlight
         </Link>
         <div className="flex items-center gap-2 text-sm text-[var(--landing-muted)]">
+          <a href="#proof" className="hidden rounded-md px-3 py-2 hover:bg-white/10 sm:inline">
+            Proof
+          </a>
           <a href="#pipeline" className="hidden rounded-md px-3 py-2 hover:bg-white/10 sm:inline">
             How it works
           </a>
@@ -15,7 +18,7 @@ export function LandingNav() {
             href="/sim"
             className="rounded-md bg-[var(--brand-orange)] px-3 py-2 font-semibold text-black"
           >
-            Open Pathlight
+            Open demo
           </Link>
         </div>
       </nav>

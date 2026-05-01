@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { clampReplayIndex, getReplayLength } from "@/lib/pathlight/replay";
+import { getProfileById } from "@/lib/pathlight/scenarios";
 import {
   listRunSummaries,
   loadReplay,
@@ -41,8 +42,10 @@ export function ReplayPanel() {
   const setReplayIndex = useUiStore((state) => state.setReplayIndex);
   const setReplayDataSource = useUiStore((state) => state.setReplayDataSource);
   const setComparisonView = useUiStore((state) => state.setComparisonView);
+  const selectedProfileId = useUiStore((state) => state.selectedProfileId);
   const completeChecklistItem = useOnboardingStore((state) => state.completeChecklistItem);
   const [savedRuns, setSavedRuns] = useState<SavedRunSummary[]>([]);
+  const profile = getProfileById(selectedProfileId);
 
   const activeReplayLength = useMemo(
     () =>
@@ -68,6 +71,8 @@ export function ReplayPanel() {
         scenario,
         state: live,
         replaySamples: samples,
+        travelerProfile: profile.name,
+        report: comparison?.report ?? null,
       });
       setPersistStatus("saved", "Journey saved locally.");
       setSavedRuns(listRunSummaries());
@@ -103,6 +108,39 @@ export function ReplayPanel() {
     URL.revokeObjectURL(url);
   }
 
+  function handleExportJudgeSummary() {
+    if (!comparison?.report) return;
+    const report = comparison.report.accessibility;
+    const lines = [
+      `Pathlight Judge Summary`,
+      `Scenario: ${scenario.name}`,
+      `Traveler profile: ${profile.name}`,
+      ``,
+      `Headline: ${report.headline}`,
+      `Verdict: ${report.verdict}`,
+      ``,
+      `Barrier removed: ${scenario.problemStatement}`,
+      `Pathlight response: ${scenario.pathlightAdvantage}`,
+      ``,
+      `Key proof:`,
+      `- Confidence lift: ${Math.round(report.confidenceLiftPercent)}%`,
+      `- Drift reduction: ${Math.round(report.driftReductionPercent)}%`,
+      `- Hazard reduction: ${Math.round(report.hazardReductionPercent)}%`,
+      `- Stress reduction: ${Math.round(report.stressReductionPercent)}%`,
+      `- Distance tradeoff: ${Math.round(report.distanceTradeoffPercent)}%`,
+      ``,
+      `Talking points:`,
+      ...report.talkingPoints.map((point) => `- ${point}`),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `pathlight-judge-summary-${scenario.id}.txt`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <HudPanel
       title="Replay"
@@ -131,6 +169,12 @@ export function ReplayPanel() {
           }}
         >
           Compare replay
+        </TacticalButton>
+        <TacticalButton
+          onClick={handleExportJudgeSummary}
+          disabled={!comparison?.report}
+        >
+          Judge summary
         </TacticalButton>
       </div>
       <div className="mt-4 grid gap-3">
@@ -190,6 +234,11 @@ export function ReplayPanel() {
           <MetricRow label="Confidence" value={percent(comparison.report.summary.averageConfidence)} />
           <MetricRow label="Reroutes" value={comparison.report.summary.reroutes} />
           <MetricRow label="Correction load" value={comparison.report.summary.corrections} />
+          <MetricRow
+            label="Accessibility verdict"
+            value={comparison.report.accessibility.headline}
+            helper={comparison.report.accessibility.verdict}
+          />
         </div>
       ) : null}
       <div className="mt-4 rounded-md border border-white/10 bg-black/35 p-3">
@@ -217,6 +266,7 @@ export function ReplayPanel() {
                     <p className="font-mono text-[0.65rem] text-[var(--hud-muted)]">
                       {summary.durationSec}s / {summary.replayLength} samples
                     </p>
+                    <p className="text-[0.65rem] text-zinc-400">{summary.travelerProfile}</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <button

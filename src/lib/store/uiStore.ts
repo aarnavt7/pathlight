@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { scenarioPresets, ACCESSIBILITY_PROFILES } from "@/lib/pathlight/scenarios";
+import type { PresentationMode } from "@/lib/pathlight/types";
 import { USER_PREFS_KEY } from "@/lib/pathlight/storage";
 
 export type CameraMode = "manual" | "traveler-follow" | "route-focus";
@@ -27,6 +28,8 @@ type UiStore = {
   replayPlaying: boolean;
   replayIndex: number;
   simFrozen: boolean;
+  presentationMode: PresentationMode;
+  judgeSummaryOpen: boolean;
   setSelectedScenarioId(id: string): void;
   setSelectedProfileId(id: string): void;
   setCameraMode(mode: CameraMode): void;
@@ -40,6 +43,8 @@ type UiStore = {
   setReplayPlaying(playing: boolean): void;
   setReplayIndex(index: number): void;
   setSimFrozen(frozen: boolean): void;
+  setPresentationMode(mode: PresentationMode): void;
+  setJudgeSummaryOpen(open: boolean): void;
 };
 
 export const useUiStore = create<UiStore>()(
@@ -58,6 +63,8 @@ export const useUiStore = create<UiStore>()(
       replayPlaying: false,
       replayIndex: 0,
       simFrozen: false,
+      presentationMode: "judge",
+      judgeSummaryOpen: true,
       setSelectedScenarioId: (id) => set({ selectedScenarioId: id }),
       setSelectedProfileId: (id) => set({ selectedProfileId: id }),
       setCameraMode: (cameraMode) => set({ cameraMode }),
@@ -71,6 +78,8 @@ export const useUiStore = create<UiStore>()(
       setReplayPlaying: (replayPlaying) => set({ replayPlaying }),
       setReplayIndex: (replayIndex) => set({ replayIndex }),
       setSimFrozen: (simFrozen) => set({ simFrozen }),
+      setPresentationMode: (presentationMode) => set({ presentationMode }),
+      setJudgeSummaryOpen: (judgeSummaryOpen) => set({ judgeSummaryOpen }),
     }),
     {
       name: USER_PREFS_KEY,
@@ -83,6 +92,8 @@ export const useUiStore = create<UiStore>()(
         liveRunRate: state.liveRunRate,
         replayDataSource: state.replayDataSource,
         comparisonView: state.comparisonView,
+        presentationMode: state.presentationMode,
+        judgeSummaryOpen: state.judgeSummaryOpen,
       }),
     },
   ),

@@ -10,16 +10,16 @@ import { TacticalButton } from "@/components/hud/tactical-ui";
 
 const stageCopy = {
   transition: "The guided run is preparing the default terminal journey.",
-  "mission-setup": "Pathlight is locking the run to Normal route with Blind mode.",
-  locate: "The journey starts at curb entry and searches for the first usable landmark.",
-  plan: "The route planner compares shortest-path logic against landmark-rich guidance.",
-  guide: "Guidance is active. Watch the traveler follow the orange route glow.",
-  correct: "A drift event is being corrected with a short confidence-first cue.",
-  arrive: "Pathlight has arrived and is ready to open the replay.",
-  "replay-intro": "Replay mode is open so the timeline can be scrubbed.",
+  "mission-setup": "Pathlight is locking the run to the flagship corridor-closure demo with Blind traveler mode.",
+  locate: "The trip begins by anchoring the traveler to the first reliable landmark.",
+  plan: "The routing engine is weighing clarity, landmarks, and hazard exposure instead of distance alone.",
+  guide: "Guidance is active. Watch Pathlight keep the traveler on a lower-stress route.",
+  correct: "A drift event is being corrected with a short landmark-first cue.",
+  arrive: "Pathlight has completed the accessible route and is ready to show the proof replay.",
+  "replay-intro": "Replay mode is open so the accessibility evidence can be scrubbed and compared.",
   "replay-demo": "The comparison replay can switch between baseline, Pathlight, and overlay.",
-  "save-handoff": "A local run snapshot is being saved to browser storage.",
-  ready: "Onboarding is complete. Manual orbit controls are now available.",
+  "save-handoff": "A local run report is being saved so the evidence can be exported.",
+  ready: "Demo setup is complete. Manual orbit controls are now available.",
 };
 
 export function GuidedRunDirector() {
@@ -33,6 +33,7 @@ export function GuidedRunDirector() {
   const live = useSimStore((state) => state.live);
   const scenario = useSimStore((state) => state.scenario);
   const replaySamples = useSimStore((state) => state.replaySamples);
+  const comparison = useSimStore((state) => state.comparison);
   const savedRef = useRef(false);
   const startedRef = useRef(false);
 
@@ -47,14 +48,15 @@ export function GuidedRunDirector() {
     if (status !== "guided-run" || startedRef.current) return;
     startedRef.current = true;
     const ui = useUiStore.getState();
-    ui.setSelectedScenarioId("steady-approach");
+    ui.setSelectedScenarioId("crosswind-chase");
     ui.setSelectedProfileId("blind-landmark");
+    ui.setPresentationMode("judge");
     ui.setCameraMode("traveler-follow");
     ui.setReplayIndex(0);
     ui.setReplayMode(false);
     ui.setReplayPlaying(false);
     const sim = useSimStore.getState();
-    sim.prepareRun(getProfileById("blind-landmark"), "steady-approach");
+    sim.prepareRun(getProfileById("blind-landmark"), "crosswind-chase");
     sim.clearReplaySamples();
     const firstSample = useSimStore.getState().plannedRunSamples[0];
     if (firstSample) {
@@ -89,12 +91,19 @@ export function GuidedRunDirector() {
     if (status !== "replay-debrief" || savedRef.current || replaySamples.length === 0) return;
     savedRef.current = true;
     setGuidedRunStage("save-handoff");
-    void saveLocalRunSnapshot({ scenario, state: live, replaySamples }).then(() => {
+    void saveLocalRunSnapshot({
+      scenario,
+      state: live,
+      replaySamples,
+      travelerProfile: "Blind traveler",
+      report: comparison?.report ?? null,
+    }).then(() => {
       completeChecklistItem("saveFirstRun");
       setGuidedRunStage("ready");
       setAllowOrbitControls(true);
     });
   }, [
+    comparison,
     completeChecklistItem,
     live,
     replaySamples,

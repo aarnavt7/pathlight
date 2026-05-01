@@ -1,6 +1,7 @@
 import { ACCESSIBILITY_PROFILES } from "./scenarios";
 import type {
   AccessibilityProfile,
+  ComparisonReport,
   EnvironmentEdge,
   EnvironmentNode,
   GuidancePrompt,
@@ -28,10 +29,13 @@ type JourneySummary = {
   meanConfidence: number;
   meanDeviation: number;
   meanHazardExposure: number;
+  meanStressLoad: number;
   reroutes: number;
   corrections: number;
   offRouteEvents: number;
   finalAccessScore: number;
+  totalDistance: number;
+  landmarkCoverage: number;
 };
 
 type SimulatedJourney = {
@@ -84,6 +88,11 @@ export function scoreEdge(
   score += edge.turnComplexity * 6.2;
   score += edge.openAreaPenalty * 10.5;
   score += edge.obstacleExposure * 7.8;
+  score += edge.visibilityPenalty * 8.2;
+  score += edge.glarePenalty * 6.8;
+  score += edge.clutterPenalty * 5.9;
+  score += edge.signageAmbiguity * 6.4;
+  score += edge.landmarkScarcity * 7.1;
   score += Math.max(0, edge.crowdPenalty - profile.crowdTolerance) * 12.5;
   score += profile.avoidsStairs && edge.stairs ? 34 : 0;
   score += profile.assistiveMode === "low-vision" && !edge.lowVisionFriendly ? 11 : 0;
@@ -227,6 +236,25 @@ export function buildPrompt(args: {
   const landmark = findLandmark(args.journey.landmarks, nextNode.landmarkId);
   const clockHint = getDirectionClock(args.travelerPosition, nextNode.position);
   const distanceLabel = getDistanceLabel(distance(args.travelerPosition, nextNode.position));
+  const nextEdgeId = args.routePlan.edgeIds[Math.min(args.segmentIndex, args.routePlan.edgeIds.length - 1)];
+  const nextEdge = nextEdgeId ? findEdge(args.journey.edges, nextEdgeId) : null;
+  const topBarrier = nextEdge?.barrierTags[0] ?? null;
+  const reason =
+    topBarrier === "low-contrast"
+      ? "Contrast risk is high here, so Pathlight keeps the route against clearer edges."
+      : topBarrier === "glare"
+        ? "Glare risk is elevated here, so Pathlight favors the calmer corridor geometry."
+        : topBarrier === "temporary-blockage"
+          ? "A route change ahead would be confusing, so Pathlight reroutes before the barrier."
+          : topBarrier === "crowd-pressure"
+            ? "Queue pressure is building, so Pathlight protects the next landmark cue."
+            : topBarrier === "open-space"
+              ? "Open floor space can erase context, so Pathlight keeps the traveler close to landmarks."
+              : "Pathlight is selecting the clearest accessible route, not just the shortest one.";
+  const shortCue =
+    args.profile.assistiveMode === "blind"
+      ? `${clockHint}. ${nextNode.kind === "destination" ? "Destination ahead." : `${nextNode.label} ahead.`}`
+      : `${distanceLabel}. Follow the highlighted accessible path to ${nextNode.label}.`;
 
   return {
     title: nextNode.kind === "destination" ? "Final approach" : `Heading to ${nextNode.label}`,
@@ -234,14 +262,16 @@ export function buildPrompt(args: {
       nextNode.kind === "destination"
         ? `Continue ${distanceLabel} and stop at ${args.journey.destinationLabel}.`
         : `Continue ${distanceLabel} toward ${nextNode.label}.`,
+    shortCue,
     landmark: landmark
       ? `Use ${landmark.label} as the main reference at ${landmark.clockHint}.`
       : `Keep the route glow centered and continue toward ${nextNode.label}.`,
     safetyNote:
       args.hazardNote ??
       (args.profile.assistiveMode === "low-vision"
-        ? "High-contrast mode is suppressing nonessential clutter around the walking path."
-        : "Landmark-first prompts stay short so the route is easier to trust."),
+        ? "High-contrast mode is suppressing nonessential clutter and strengthening route edges."
+        : "Landmark-first prompts stay short so the route stays easier to trust under stress."),
+    reason,
     clockHint,
     distanceLabel,
     previewLabel: args.profile.previewLabel,
@@ -279,6 +309,9 @@ function summarizeJourney(samples: ReplaySample[]): SimulatedJourney {
     samples.reduce((sum, sample) => sum + sample.metrics.positionError, 0) / divisor;
   const meanHazardExposure =
     samples.reduce((sum, sample) => sum + sample.metrics.hazardExposure, 0) / divisor;
+  const meanStressLoad = samples.reduce((sum, sample) => sum + sample.metrics.stressLoad, 0) / divisor;
+  const finalDistance = final?.journey.routePlan.totalDistance ?? 0;
+  const finalLandmarkCoverage = final?.journey.routePlan.landmarkCoverage ?? 0;
 
   return {
     replaySamples: samples,
@@ -287,11 +320,114 @@ function summarizeJourney(samples: ReplaySample[]): SimulatedJourney {
       meanConfidence,
       meanDeviation,
       meanHazardExposure,
+      meanStressLoad,
       reroutes: final?.journey.rerouteCount ?? 0,
       corrections: final?.journey.correctionCount ?? 0,
       offRouteEvents: final?.journey.offRouteEvents ?? 0,
       finalAccessScore: final?.metrics.accessScore ?? 0,
+      totalDistance: finalDistance,
+      landmarkCoverage: finalLandmarkCoverage,
     },
+  };
+}
+
+function percentDelta(from: number, to: number) {
+  if (from <= 0) return 0;
+  return ((to - from) / from) * 100;
+}
+
+function percentReduction(from: number, to: number) {
+  if (from <= 0) return 0;
+  return Math.max(0, ((from - to) / from) * 100);
+}
+
+function buildAccessibilityReport(args: {
+  scenario: JourneyScenario;
+  baseline: SimulatedJourney;
+  pathlight: SimulatedJourney;
+}): ComparisonReport["accessibility"] {
+  const distanceTradeoffPercent = Math.max(
+    0,
+    percentDelta(args.baseline.summary.totalDistance, args.pathlight.summary.totalDistance),
+  );
+  const confidenceLiftPercent = Math.max(
+    0,
+    percentDelta(args.baseline.summary.meanConfidence, args.pathlight.summary.meanConfidence),
+  );
+  const driftReductionPercent = percentReduction(
+    args.baseline.summary.meanDeviation,
+    args.pathlight.summary.meanDeviation,
+  );
+  const hazardReductionPercent = percentReduction(
+    args.baseline.summary.meanHazardExposure,
+    args.pathlight.summary.meanHazardExposure,
+  );
+  const stressReductionPercent = percentReduction(
+    args.baseline.summary.meanStressLoad,
+    args.pathlight.summary.meanStressLoad,
+  );
+  const landmarkGainPercent = Math.max(
+    0,
+    percentDelta(args.baseline.summary.landmarkCoverage, args.pathlight.summary.landmarkCoverage),
+  );
+  const correctionReduction = Math.max(
+    0,
+    args.baseline.summary.corrections - args.pathlight.summary.corrections,
+  );
+  const verdict =
+    distanceTradeoffPercent > 0
+      ? `Pathlight chose a ${distanceTradeoffPercent.toFixed(0)}% longer route to reduce confusion and improve confidence.`
+      : "Pathlight matched the route distance while improving accessibility outcomes.";
+  const headline =
+    args.scenario.id === "crosswind-chase"
+      ? "Pathlight rerouted before the closure became a failure point."
+      : args.scenario.id === "sensor-degraded"
+        ? "Pathlight preserved contrast and route clarity when the visual field degraded."
+        : "Pathlight improved trust in the route by favoring landmarks and lower-stress movement.";
+
+  return {
+    verdict,
+    headline,
+    distanceTradeoffPercent,
+    confidenceLiftPercent,
+    driftReductionPercent,
+    correctionReduction,
+    hazardReductionPercent,
+    stressReductionPercent,
+    landmarkGainPercent,
+    baselineSummary: args.scenario.baselineSummary,
+    pathlightSummary: args.scenario.pathlightSummary,
+    talkingPoints: [
+      verdict,
+      `${driftReductionPercent.toFixed(0)}% less route drift than the generic baseline.`,
+      `${hazardReductionPercent.toFixed(0)}% lower hazard exposure and ${stressReductionPercent.toFixed(0)}% lower stress load.`,
+    ],
+    insights: [
+      {
+        id: "drift",
+        label: "Route drift",
+        value: `${driftReductionPercent.toFixed(0)}% lower`,
+        detail: "Measures how much less lateral drift the traveler experiences during the trip.",
+      },
+      {
+        id: "confidence",
+        label: "Confidence",
+        value: `${confidenceLiftPercent.toFixed(0)}% higher`,
+        detail: "Represents steadier guidance trust across the full journey.",
+      },
+      {
+        id: "stress",
+        label: "Stress load",
+        value: `${stressReductionPercent.toFixed(0)}% lower`,
+        detail: "Combines crowd pressure, hazards, and route ambiguity into one presentation metric.",
+      },
+      {
+        id: "landmarks",
+        label: "Landmark continuity",
+        value: `${landmarkGainPercent.toFixed(0)}% higher`,
+        detail: "Shows how much more consistently the improved route keeps the traveler anchored to references.",
+      },
+    ],
   };
 }
 
@@ -479,6 +615,14 @@ export function simulateJourney(args: {
       triggeredHazard !== null || (activeEdge ? activeHazards.some((id) => id.includes(activeEdge.id)) : false);
     hazardExposure += (activeEdge?.obstacleExposure ?? 0) * DT + (hazardIsOnCurrentRoute ? 0.18 : 0);
     const routeClarity = Math.max(0.18, 1 - routePlan.confusionRisk * 0.035 - offRouteEvents * 0.06);
+    const stressLoad = Math.min(
+      1,
+      routePlan.hazardExposure * 0.08 +
+        routePlan.confusionRisk * 0.06 +
+        (activeEdge?.crowdPenalty ?? 0) * 0.3 +
+        offRouteEvents * 0.08 +
+        (triggeredHazard ? 0.12 : 0),
+    );
     const accessScore = Math.max(
       0.12,
       routePlan.accessibilityScore -
@@ -502,6 +646,7 @@ export function simulateJourney(args: {
       landmarkCoverage: routePlan.landmarkCoverage,
       travelProgress: pathProgress,
       offRouteEvents,
+      stressLoad,
     };
 
     const live: LiveSimState = {
@@ -556,6 +701,11 @@ export function buildPathlightComparisonBundle(args: {
   );
   const confidenceLift = Math.max(0, pathlight.summary.meanConfidence - baseline.summary.meanConfidence);
   const deviationReduction = Math.max(0, baseline.summary.meanDeviation - pathlight.summary.meanDeviation);
+  const accessibility = buildAccessibilityReport({
+    scenario: args.scenario,
+    baseline,
+    pathlight,
+  });
 
   return {
     baselineReplaySamples: baseline.replaySamples,
@@ -576,6 +726,7 @@ export function buildPathlightComparisonBundle(args: {
         reroutes: pathlight.summary.reroutes,
         corrections: pathlight.summary.corrections,
       },
+      accessibility,
     },
   };
 }

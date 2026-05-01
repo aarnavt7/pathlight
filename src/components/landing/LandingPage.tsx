@@ -1,8 +1,10 @@
 "use client";
 
+import { AudienceSection } from "./AudienceSection";
 import { LandingHero } from "./LandingHero";
 import { LandingNav } from "./LandingNav";
 import { PipelineSection } from "./PipelineSection";
+import { ProofSection } from "./ProofSection";
 import { ProblemSection } from "./ProblemSection";
 
 export function LandingPage() {
@@ -11,6 +13,8 @@ export function LandingPage() {
       <LandingNav />
       <LandingHero />
       <ProblemSection />
+      <AudienceSection />
+      <ProofSection />
       <PipelineSection />
     </main>
   );

@@ -1,8 +1,8 @@
 # Pathlight
 
-Pathlight is a browser-based TSA and airport accessibility navigation digital twin for blind and low-vision travelers.
+Pathlight is a browser-based accessibility navigation system for blind and low-vision travelers moving through unfamiliar public spaces.
 
-It compares a generic shortest-path route against an accessibility-aware Pathlight route inside a procedural airport terminal. The simulator visualizes the journey in 3D, generates assistive guidance prompts, supports live and replay modes, saves local runs, and includes guided first-run onboarding.
+It compares a generic shortest-path route against an accessibility-aware Pathlight route inside a procedural airport terminal used as the flagship demo environment. The simulator visualizes the journey in 3D, generates assistive guidance prompts, supports live and replay modes, saves local runs, and now produces judge-friendly accessibility reports for before-and-after proof.
 
 ## Scripts
 
@@ -16,13 +16,14 @@ bun run build
 
 ## Product Shape
 
-- Landing page with full-bleed cinematic terminal scene.
+- Landing page with competition-focused accessibility story and cinematic terminal scene.
 - `/sim` full-screen WebGL simulator.
-- Traveler profiles for blind, low-vision, first-trip, and crowd-aware modes.
-- Scenario presets for normal route, blocked corridor, elevator reroute, and checkpoint congestion.
+- Traveler profiles for blind, low-vision, first-time, and crowded-environment sensitivity modes.
+- Scenario presets for unfamiliar arrival, corridor closure, low-vision lighting degradation, and checkpoint overload.
 - Baseline routing optimizes mostly for distance and turn cost.
 - Pathlight routing favors landmarks, lower ambiguity, lower crowd pressure, lower hazard exposure, accessibility, and low-vision friendliness.
-- Replay comparison shows drift, hazards, off-route events, confidence, access score, corrections, and reroutes.
+- Replay comparison shows drift, hazards, off-route events, confidence, stress load, access score, corrections, and reroutes.
+- Judge summary reporting explains distance tradeoffs and accessibility gains in plain language.
 
 ## Local-First Storage
 

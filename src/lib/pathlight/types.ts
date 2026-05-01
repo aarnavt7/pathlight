@@ -1,5 +1,18 @@
 export type Vec3 = { x: number; y: number; z: number };
 
+export type BarrierKind =
+  | "low-contrast"
+  | "glare"
+  | "clutter"
+  | "open-space"
+  | "ambiguous-signage"
+  | "temporary-blockage"
+  | "crowd-pressure"
+  | "landmark-scarcity";
+
+export type AssistiveOutputMode = "audio-priority" | "contrast-priority" | "confidence-priority";
+export type PresentationMode = "standard" | "judge";
+
 export type JourneyPhase =
   | "LOCATE"
   | "PLAN"
@@ -23,14 +36,14 @@ export type EnvironmentNode = {
   id: string;
   label: string;
   kind:
-    | "origin"
-    | "junction"
-    | "checkpoint"
-    | "corridor"
-    | "elevator"
-    | "gate"
-    | "service"
-    | "destination";
+  | "origin"
+  | "junction"
+  | "checkpoint"
+  | "corridor"
+  | "elevator"
+  | "gate"
+  | "service"
+  | "destination";
   position: Vec3;
   landmarkId?: string | null;
   openAreaPenalty: number;
@@ -51,6 +64,12 @@ export type EnvironmentEdge = {
   stairs: boolean;
   elevator: boolean;
   openAreaPenalty: number;
+  visibilityPenalty: number;
+  glarePenalty: number;
+  clutterPenalty: number;
+  signageAmbiguity: number;
+  landmarkScarcity: number;
+  barrierTags: BarrierKind[];
 };
 
 export type HazardEvent = {
@@ -73,13 +92,17 @@ export type AccessibilityProfile = {
   avoidsStairs: boolean;
   crowdTolerance: number;
   previewLabel: string;
+  outputMode: AssistiveOutputMode;
+  presentationSummary: string;
 };
 
 export type GuidancePrompt = {
   title: string;
   primary: string;
+  shortCue: string;
   landmark: string;
   safetyNote: string;
+  reason: string;
   clockHint: string;
   distanceLabel: string;
   previewLabel: string;
@@ -122,6 +145,11 @@ export type JourneyScenario = {
   id: string;
   name: string;
   description: string;
+  barrierTags: BarrierKind[];
+  problemStatement: string;
+  pathlightAdvantage: string;
+  expectedOutcome: string;
+  presentationPriority: 1 | 2 | 3 | 4;
   originNodeId: string;
   destinationNodeId: string;
   environmentLabel: string;
@@ -149,6 +177,7 @@ export type SimMetrics = {
   landmarkCoverage: number;
   travelProgress: number;
   offRouteEvents: number;
+  stressLoad: number;
 };
 
 export type LiveSimState = {
@@ -162,6 +191,44 @@ export type LiveSimState = {
 };
 
 export type ReplaySample = LiveSimState & { recordedAt: number };
+
+export type ComparisonInsight = {
+  id: string;
+  label: string;
+  value: string;
+  detail: string;
+};
+
+export type RunAccessibilityReport = {
+  verdict: string;
+  headline: string;
+  distanceTradeoffPercent: number;
+  confidenceLiftPercent: number;
+  driftReductionPercent: number;
+  correctionReduction: number;
+  hazardReductionPercent: number;
+  stressReductionPercent: number;
+  landmarkGainPercent: number;
+  baselineSummary: string;
+  pathlightSummary: string;
+  talkingPoints: string[];
+  insights: ComparisonInsight[];
+};
+
+export type ComparisonReport = {
+  generatedAt: number;
+  notes: string[];
+  summary: {
+    success: boolean;
+    outcomeLabel: string;
+    duration: number;
+    deviationReduction: number;
+    averageConfidence: number;
+    reroutes: number;
+    corrections: number;
+  };
+  accessibility: RunAccessibilityReport;
+};
 
 export const PHASE_LABELS: Record<JourneyPhase, string> = {
   LOCATE: "Locate",
